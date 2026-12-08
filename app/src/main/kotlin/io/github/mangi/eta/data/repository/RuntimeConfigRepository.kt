@@ -331,6 +331,9 @@ internal object RuntimeConfigRepository {
 
     fun reasoningCapabilities(provider: ProviderSetting, model: Model): ModelReasoningCapabilities? {
         if (provider is GeminiProviderSetting) {
+            if (provider.authMode == ProviderAuthModes.ANTIGRAVITY) {
+                return io.github.mangi.eta.agent.auth.AntigravityAccount.resolveReasoningCapabilities(model)
+            }
             if (provider.isVertexAi) return GeminiModelCapabilities.resolveVertexReasoning(model)
             return GeminiModelCapabilities.resolveReasoning(model)
         }

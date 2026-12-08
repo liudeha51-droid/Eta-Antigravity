@@ -118,6 +118,7 @@ internal fun ConversationPanePanel(
     hasPermissionAttention: Boolean,
     onSearchChange: (String) -> Unit,
     onNewConversation: () -> Unit,
+    onClearAllConversations: () -> Unit = {},
     onConversationSelected: (String) -> Unit,
     onConversationTogglePin: (ConversationSummaryUi) -> Unit,
     onConversationRename: (ConversationSummaryUi) -> Unit,
@@ -236,6 +237,8 @@ internal fun ConversationPanePanel(
                     ConversationPaneTopBar(
                         containerColor = containerColor,
                         backdrop = paneBackdrop,
+                        canClearConversations = state.conversations.isNotEmpty(),
+                        onClearAllConversations = onClearAllConversations,
                         onNewConversation = onNewConversation,
                     )
                     ConversationPaneBottomDock(

@@ -43,11 +43,14 @@ internal fun DataBackupScreen(
     onBack: () -> Unit,
     onExport: suspend (OutputStream) -> EtaBackupSummary,
     onImport: suspend (InputStream) -> EtaBackupSummary,
+    conversationCount: Int = 0,
+    onClearAllConversations: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
 
     fun showFailure(throwable: Throwable) {
         if (throwable is CancellationException) throw throwable
@@ -155,6 +158,30 @@ internal fun DataBackupScreen(
                     onConfirm = onConfirmImport,
                 )
             }
+            GlassDialog(
+                show = showClearDialog,
+                backdrop = currentGlassOverlayBackdrop(),
+                title = stringResource(R.string.conversation_clear_all_title),
+                summary = stringResource(R.string.conversation_clear_all_message, conversationCount),
+                onDismissRequest = { if (!busy) showClearDialog = false },
+            ) {
+                DialogActions(
+                    confirmText = stringResource(R.string.action_clear_history_conversations),
+                    destructive = true,
+                    cancelEnabled = !busy,
+                    confirmEnabled = !busy,
+                    onCancel = { showClearDialog = false },
+                    onConfirm = {
+                        showClearDialog = false
+                        onClearAllConversations?.invoke()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.conversation_cleared_all),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                )
+            }
         },
     ) {
         item(key = "warning") {
@@ -196,6 +223,16 @@ internal fun DataBackupScreen(
                         importLauncher.launch(arrayOf("application/json", "text/plain"))
                     },
                 )
+                if (onClearAllConversations != null) {
+                    ArrowPreference(
+                        title = stringResource(R.string.action_clear_history_conversations),
+                        summary = stringResource(R.string.conversation_clear_all_summary),
+                        enabled = !busy && conversationCount > 0,
+                        onClick = {
+                            showClearDialog = true
+                        },
+                    )
+                }
             }
         }
     }

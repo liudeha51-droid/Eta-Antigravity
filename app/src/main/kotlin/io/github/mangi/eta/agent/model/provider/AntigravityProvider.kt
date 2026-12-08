@@ -1,8 +1,11 @@
 package io.github.mangi.eta.agent.model.provider
 
 import io.github.mangi.eta.agent.auth.AntigravityAccount
+import io.github.mangi.eta.agent.auth.AntigravityAcpMcpBridge
+import io.github.mangi.eta.agent.auth.AntigravityImage
 import io.github.mangi.eta.agent.auth.AntigravityTurn
 import io.github.mangi.eta.agent.runtime.AgentRunController
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal object AntigravityProvider : AgentProviderClient {
@@ -11,7 +14,7 @@ internal object AntigravityProvider : AgentProviderClient {
         endpoint = EndpointKind.ANTIGRAVITY,
         streamingText = true,
         streamingToolCalls = false,
-        imageInput = false,
+        imageInput = true,
         toolResultImages = false,
         strictTools = false,
         parallelToolCalls = false,
@@ -27,11 +30,13 @@ internal object AntigravityProvider : AgentProviderClient {
         for (index in 0 until request.messages.length()) {
             val message = request.messages.getJSONObject(index)
             val role = message.optString("role")
-            val text = providerMessageText(message.opt("content"))
+            val rawContent = message.opt("content")
+            val text = providerMessageText(rawContent)
+            val images = extractTurnImages(rawContent)
             if (role == "system") {
                 if (text.isNotBlank()) systemMessages += text
             } else {
-                turns += AntigravityTurn(role, text)
+                turns += AntigravityTurn(role, text, images)
             }
         }
 
@@ -55,20 +60,61 @@ internal object AntigravityProvider : AgentProviderClient {
             remainingSystems = systemMessages
         }
 
-        val systemPromptAppend = filterSystemPromptAppend(
+        val effectiveTools = request.effectiveTools
+        val acpSessionKey = "${request.sessionId}:${request.purpose.name}"
+        val mcpServerUrl = if (isChat && effectiveTools.length() > 0) {
+            AntigravityAcpMcpBridge.registerSessionTools(
+                acpSessionKey = acpSessionKey,
+                runSessionId = request.sessionId,
+                tools = effectiveTools,
+            )
+        } else {
+            null
+        }
+        val toolsDisabled = mcpServerUrl == null
+        val toolDigest = if (mcpServerUrl == null) {
+            ""
+        } else {
+            buildToolNamesDigest(effectiveTools)
+        }
+
+        val baseSystemAppend = filterSystemPromptAppend(
             messages = remainingSystems,
-            toolsDisabled = request.effectiveTools.length() == 0,
+            toolsDisabled = toolsDisabled,
         )
+        val systemPromptAppend = if (mcpServerUrl != null) {
+            buildString {
+                if (baseSystemAppend.isNotBlank()) {
+                    append(baseSystemAppend).append("\n\n")
+                }
+                append(
+                    "【Android 设备与系统助手工具说明】\n" +
+                        "Eta 的全部系统助手工具已通过名为 `eta` 的 MCP 服务器挂载到你的工具声明中。" +
+                        "注意：Antigravity 客户端会自动在工具名前加上 MCP 服务器前缀（通常形如 `mcp_eta_<hash>_<工具名>`，请以你当前工具列表里的实际声明名称为准）。\n" +
+                        "当前会话实际已挂载的 Eta 工具名：" +
+                        toolDigest.trimEnd(',').replace(",", "、") + "。\n" +
+                        "- 需要查看当前屏幕、截图或获取 UI 节点时，直接调用对应的 `*_observe_screen` 工具（需要看画面时传 `include_screenshot=true`，再对返回的图片路径调用 `read_file`），不要绕道终端手写 `screencap`。\n" +
+                        "- 需要执行 Android/Linux Shell 命令时，调用对应的 `*_terminal`（不要用内置 `run_command`）；操作屏幕、应用、联系人、相册、通知、位置、文件或系统状态时，直接调用对应的 Eta MCP 工具。",
+                )
+            }
+        } else {
+            baseSystemAppend
+        }
 
         val reply = AntigravityAccount.chat(
-            sessionKey = "${request.sessionId}:${request.purpose.name}",
+            sessionKey = acpSessionKey,
             model = request.config.model,
+            reasoningEffort = request.config.effectiveReasoningEffort,
+            reasoningCapabilities = request.config.reasoningCapabilities,
             userRules = userRules,
             systemPromptAppend = systemPromptAppend,
             syncUserRules = isChat,
             turns = turns,
             controller = runController,
             onEvent = onEvent,
+            mcpServerUrl = mcpServerUrl,
+            mcpToolsDigest = toolDigest,
+            allowToolPermissions = isChat,
         )
         return JSONObject()
             .put("role", "assistant")
@@ -80,6 +126,31 @@ internal object AntigravityProvider : AgentProviderClient {
             }
             .put("finish_reason", reply.finishReason)
             .let(::ProviderResponse)
+    }
+
+    private fun buildToolNamesDigest(tools: JSONArray): String = buildString {
+        for (i in 0 until tools.length()) {
+            val name = tools.optJSONObject(i)?.optJSONObject("function")?.optString("name").orEmpty()
+            if (name.isNotBlank()) append(name).append(',')
+        }
+    }
+
+    private fun extractTurnImages(content: Any?): List<AntigravityImage> {
+        val arr = content as? JSONArray ?: return emptyList()
+        val list = mutableListOf<AntigravityImage>()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            if (item.optString("type") != "image_url") continue
+            val url = item.optJSONObject("image_url")?.optString("url").orEmpty()
+            if (url.startsWith("data:") && ";base64," in url) {
+                val mime = url.substringAfter("data:").substringBefore(";base64,").ifBlank { "image/jpeg" }
+                val b64 = url.substringAfter(";base64,")
+                if (b64.isNotEmpty()) {
+                    list += AntigravityImage(mimeType = mime, base64Data = b64)
+                }
+            }
+        }
+        return list
     }
 
     private fun filterSystemPromptAppend(

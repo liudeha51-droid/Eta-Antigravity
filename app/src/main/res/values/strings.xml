@@ -205,6 +205,11 @@
   <string name="conversation_rename_hint">Conversation name</string>
   <string name="conversation_delete_title">Delete conversation?</string>
   <string name="conversation_delete_message">This conversation and its messages will be permanently deleted.</string>
+  <string name="action_clear_history_conversations">Clear history conversations</string>
+  <string name="conversation_clear_all_title">Clear all conversations?</string>
+  <string name="conversation_clear_all_summary">Permanently delete all conversation history.</string>
+  <string name="conversation_clear_all_message">All %1$d historical conversations and their messages will be permanently deleted.</string>
+  <string name="conversation_cleared_all">Cleared all conversation history</string>
   <string name="conversation_delete_message_title">Delete message?</string>
   <string name="conversation_delete_message_body">This message will be deleted.</string>
   <plurals name="conversation_delete_later_turns">

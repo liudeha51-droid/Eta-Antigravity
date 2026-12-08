@@ -206,6 +206,11 @@
   <string name="conversation_rename_hint">对话名称</string>
   <string name="conversation_delete_title">删除对话？</string>
   <string name="conversation_delete_message">该对话及其中的消息将被永久删除。</string>
+  <string name="action_clear_history_conversations">清空历史对话</string>
+  <string name="conversation_clear_all_title">清空全部历史对话？</string>
+  <string name="conversation_clear_all_summary">一键永久删除全部历史对话及消息</string>
+  <string name="conversation_clear_all_message">全部 %1$d 条历史对话及其中的消息将被永久删除，此操作无法撤销。</string>
+  <string name="conversation_cleared_all">已清空全部历史对话</string>
   <string name="conversation_delete_message_title">删除消息？</string>
   <string name="conversation_delete_message_body">这条消息将被删除。</string>
   <plurals name="conversation_delete_later_turns">

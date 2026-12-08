@@ -205,6 +205,11 @@
   <string name="conversation_rename_hint">對話名稱</string>
   <string name="conversation_delete_title">要刪除對話嗎？</string>
   <string name="conversation_delete_message">此對話及其中的訊息將永久刪除。</string>
+  <string name="action_clear_history_conversations">清空歷史對話</string>
+  <string name="conversation_clear_all_title">要清空全部歷史對話嗎？</string>
+  <string name="conversation_clear_all_summary">一鍵永久刪除全部歷史對話及訊息</string>
+  <string name="conversation_clear_all_message">全部 %1$d 則歷史對話及其中的訊息將被永久刪除，此操作無法復原。</string>
+  <string name="conversation_cleared_all">已清空全部歷史對話</string>
   <string name="conversation_delete_message_title">要刪除訊息嗎？</string>
   <string name="conversation_delete_message_body">此訊息將被刪除。</string>
   <plurals name="conversation_delete_later_turns">

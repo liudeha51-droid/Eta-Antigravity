@@ -200,6 +200,7 @@ fun AgentAppRoot(
     var conversationPaneOpen by rememberSaveable { mutableStateOf(false) }
     var conversationRenameTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     var conversationDeleteTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
+    var showClearAllConversationsDialog by remember { mutableStateOf(false) }
     var conversationExportTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     var messageDeleteTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
     var messageRegenerateTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
@@ -344,6 +345,7 @@ fun AgentAppRoot(
             onDismissConversationPane = { conversationPaneOpen = false },
             onSearchConversations = { query -> agentState.updateSearchQuery(query) },
             onNewConversation = { createConversation() },
+            onClearAllConversations = { showClearAllConversationsDialog = true },
             onOpenTerminal = { pushRoute(AppRoute.Terminal) },
             onOpenBrowser = { openConversationBrowser() },
             onSelectConversation = { conversationId -> selectConversation(conversationId) },
@@ -753,6 +755,13 @@ fun AgentAppRoot(
                             onBack = ::popRoute,
                             onExport = agentState::exportBackup,
                             onImport = agentState::importBackup,
+                            conversationCount = agentState.conversationPaneState.conversations.size,
+                            onClearAllConversations = {
+                                if ((backStack.lastOrNull() as? AppRoute.Browser) != null) {
+                                    navigator.popToHome()
+                                }
+                                agentState.clearAllConversations()
+                            },
                         )
                     }
                     entry<AppRoute.Memory>(swipeDismiss = activeSwipeDismiss) {
@@ -996,6 +1005,35 @@ fun AgentAppRoot(
                     agentState.deleteConversation(conversation.id)
                 }
                 conversationDeleteTarget = null
+            },
+        )
+    }
+
+    GlassDialog(
+        show = showClearAllConversationsDialog,
+        backdrop = sceneBackdrop,
+        title = stringResource(R.string.conversation_clear_all_title),
+        summary = stringResource(
+            R.string.conversation_clear_all_message,
+            agentState.conversationPaneState.conversations.size,
+        ),
+        onDismissRequest = { showClearAllConversationsDialog = false },
+    ) {
+        DialogActions(
+            confirmText = stringResource(R.string.action_clear_history_conversations),
+            destructive = true,
+            onCancel = { showClearAllConversationsDialog = false },
+            onConfirm = {
+                if ((backStack.lastOrNull() as? AppRoute.Browser) != null) {
+                    navigator.popToHome()
+                }
+                agentState.clearAllConversations()
+                showClearAllConversationsDialog = false
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.conversation_cleared_all),
+                    Toast.LENGTH_SHORT,
+                ).show()
             },
         )
     }

@@ -78,6 +78,7 @@ import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
 import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Delete
 import top.yukonga.miuix.kmp.icon.glass.NewMessage
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
@@ -158,6 +159,8 @@ internal fun conversationPaneEdgeBorderColor(): Color =
 internal fun ConversationPaneTopBar(
     containerColor: Color,
     backdrop: LayerBackdrop?,
+    canClearConversations: Boolean = false,
+    onClearAllConversations: () -> Unit = {},
     onNewConversation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -185,11 +188,39 @@ internal fun ConversationPaneTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PaneBrandHeader(modifier = Modifier.weight(1f))
+            if (canClearConversations) {
+                PaneClearHistoryButton(
+                    backdrop = backdrop,
+                    onClick = onClearAllConversations,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             PaneNewChatButton(
                 backdrop = backdrop,
                 onClick = onNewConversation,
             )
         }
+    }
+}
+
+@Composable
+private fun PaneClearHistoryButton(
+    backdrop: Backdrop?,
+    onClick: () -> Unit,
+) {
+    val description = stringResource(R.string.action_clear_history_conversations)
+    val colors = MiuixTheme.colorScheme
+    GlassIconButton(
+        onClick = onClick,
+        backdrop = backdrop,
+        size = GlassTopAppBarDefaults.ButtonSize,
+    ) {
+        Icon(
+            imageVector = MiuixIcons.Glass.Delete,
+            contentDescription = description,
+            modifier = Modifier.size(24.dp),
+            tint = colors.error,
+        )
     }
 }
 
